@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as cheerio from 'cheerio';
+import { fetchViaProxy } from '@/lib/proxyFetch';
 
 const DOMAINS = [
   process.env.NONTONANIMEID_BASE_URL || 'https://s13.nontonanimeid.boats',
@@ -32,22 +33,22 @@ async function fetchWithFallback(path: string) {
 
   for (const domain of DOMAINS) {
     try {
-      const res = await fetch(`${domain}${path}`, {
+      const res = await fetchViaProxy(`${domain}${path}`, {
+        timeoutMs: 12000,
         headers: {
           'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept:
             'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           Referer: `${domain}/`,
         },
-        next: { revalidate: 300 },
       });
 
       if (res.ok) return { res, domain };
       lastStatus = res.status;
       lastError = res.statusText || `HTTP ${res.status}`;
     } catch (err) {
-      lastError = String(err);
+      lastError = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -117,18 +118,8 @@ export async function GET(req: NextRequest) {
         imgEl.attr('data-lazy-src')?.trim() ||
         '';
 
-      const episode = card
-        .find('.types.episodes')
-        .first()
-        .text()
-        .trim();
-
-      const status = card
-        .find('.types.status')
-        .first()
-        .text()
-        .trim();
-
+      const episode = card.find('.types.episodes').first().text().trim();
+      const status = card.find('.types.status').first().text().trim();
       const rating = card
         .find('.kotakscore')
         .first()
