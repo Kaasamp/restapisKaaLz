@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KomikIndo API Tester (All-in-One)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 16px; font-size: 22px; color: #f8fafc; }
+    .endpoints {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+    }
+    .ep-btn {
+      padding: 8px 14px; border: 1px solid #334155; border-radius: 8px;
+      background: #1e293b; color: #cbd5e1; font-size: 13px; font-weight: 600;
+      cursor: pointer;
+    }
+    .ep-btn:hover { background: #334155; }
+    .ep-btn.active {
+      background: #3b82f6; border-color: #3b82f6; color: #ffffff;
+    }
+    .panel {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 10px; padding: 14px; margin-bottom: 16px;
+    }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, input {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid #334155;
+      background: #0f172a; color: #f8fafc; font-size: 14px;
+    }
+    input { flex: 1; min-width: 240px; }
+    .btn-primary {
+      padding: 10px 18px; border: none; border-radius: 8px;
+      background: #10b981; color: #0f172a; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: #059669; color: #fff; }
+    .url-preview {
+      margin-top: 10px; font-size: 12px; color: #94a3b8;
+      word-break: break-all;
+    }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .status { font-size: 14px; color: #94a3b8; }
+    .tabs { display: flex; gap: 8px; }
+    .tab {
+      padding: 7px 14px; border: 1px solid #334155; border-radius: 8px;
+      background: #1e293b; color: #e2e8f0; cursor: pointer; font-weight: 600;
+    }
+    .tab.active { background: #f59e0b; border-color: #f59e0b; color: #0f172a; }
+    .preview-box {
+      background: #020617; border: 1px solid #1e293b;
+      border-radius: 10px; padding: 16px; min-height: 120px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card img {
+      width: 100%; height: 210px; object-fit: cover; background: #0f172a;
+    }
+    .card-body { padding: 8px; font-size: 12px; }
+    .card-title { font-weight: 600; color: #f8fafc; margin-bottom: 4px; }
+    .card-meta { color: #94a3b8; font-size: 11px; }
+    .reader {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .reader img {
+      max-width: 100%; height: auto; display: block; border-radius: 4px;
+    }
+    .single-img {
+      max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 6px;
+    }
+    pre {
+      background: #020617; padding: 14px; border-radius: 10px;
+      overflow-x: auto; font-size: 12px; border: 1px solid #334155;
+      max-height: 650px; margin: 0; color: #e2e8f0;
+    }
+    .hidden { display: none; }
+    .hint { color: #94a3b8; font-size: 13px; text-align: center; padding: 20px; }
+    .detail-box { line-height: 1.6; font-size: 14px; }
+    .detail-header {
+      display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .detail-cover {
+      width: 160px; height: auto; border-radius: 8px;
+      object-fit: cover; background: #1e293b;
+    }
+    .detail-meta { flex: 1; min-width: 220px; }
+    .detail-box h2 { margin: 0 0 8px; color: #f8fafc; }
+    .detail-stats { font-size: 13px; color: #cbd5e1; margin-bottom: 8px; }
+    .detail-info {
+      margin: 12px 0; padding: 12px; background: #1e293b;
+      border: 1px solid #334155; border-radius: 8px;
+    }
+    .detail-info-row { font-size: 13px; margin-bottom: 4px; }
+    .badge {
+      display: inline-block; background: #334155; color: #f8fafc;
+      padding: 3px 8px; border-radius: 6px; font-size: 12px; margin: 2px 4px 2px 0;
+    }
+    .chapter-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px; margin-top: 12px;
+    }
+    .chapter-item {
+      background: #1e293b; border: 1px solid #334155; border-radius: 6px;
+      padding: 8px 10px; font-size: 13px; cursor: pointer; color: #e2e8f0;
+      text-align: left;
+    }
+    .chapter-item:hover { background: #334155; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>KomikIndo API Tester</h1>
+
+    <div class="endpoints" id="endpointTabs"></div>
+
+    <div class="panel">
+      <div class="controls">
+        <select id="paramKey" aria-label="Pilih parameter"></select>
+        <input id="paramVal" type="text" placeholder="Nilai parameter (opsional jika endpoint tanpa parameter)..." />
+        <button id="btnSend" class="btn-primary" type="button">Test Endpoint</button>
+      </div>
+      <div class="url-preview" id="urlPreview"></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="status" id="statusText">Pilih endpoint lalu klik Test Endpoint.</div>
+      <div class="tabs">
+        <button class="tab active" id="tabPreview" type="button">Preview</button>
+        <button class="tab" id="tabRaw" type="button">Raw JSON</button>
+      </div>
+    </div>
+
+    <div id="preview" class="preview-box"></div>
+    <pre id="raw" class="hidden"></pre>
+  </div>
+
+  <script>
+    const ENDPOINTS = [
+      { name: "home", path: "/api/komikindo/home", params: [{ key: "", label: "Tanpa parameter", sample: "" }, { key: "page", label: "page", sample: "1" }] },
+      { name: "search", path: "/api/komikindo/search", params: [{ key: "q", label: "q (query)", sample: "isekai" }, { key: "query", label: "query", sample: "solo leveling" }] },
+      { name: "genres", path: "/api/komikindo/genres", params: [{ key: "", label: "Tanpa parameter", sample: "" }, { key: "slug", label: "slug", sample: "action" }] },
+      { name: "komik", path: "/api/komikindo/komik", params: [{ key: "page", label: "page", sample: "1" }, { key: "slug", label: "slug", sample: "isekai-nonbiri-nouka" }] },
+      { name: "manga", path: "/api/komikindo/manga", params: [{ key: "page", label: "page", sample: "1" }] },
+      { name: "manhua", path: "/api/komikindo/manhua", params: [{ key: "page", label: "page", sample: "1" }] },
+      { name: "manhwa", path: "/api/komikindo/manhwa", params: [{ key: "page", label: "page", sample: "1" }] },
+      { name: "detail", path: "/api/komikindo/detail", params: [{ key: "slug", label: "slug", sample: "isekai-nonbiri-nouka" }, { key: "url", label: "url", sample: "https://s1.komikindo.ceo/komik/isekai-nonbiri-nouka/" }] },
+      { name: "chapters", path: "/api/komikindo/chapters", params: [{ key: "slug", label: "slug", sample: "isekai-nonbiri-nouka" }, { key: "url", label: "url", sample: "https://s1.komikindo.ceo/komik/isekai-nonbiri-nouka/" }] },
+      { name: "read", path: "/api/komikindo/read", params: [{ key: "slug", label: "slug", sample: "isekai-nonbiri-nouka-chapter-1" }, { key: "url", label: "url", sample: "https://s1.komikindo.ceo/isekai-nonbiri-nouka-chapter-1/" }] },
+      { name: "image", path: "/api/komikindo/image", params: [{ key: "url", label: "url gambar", sample: "" }] }
+    ];
+
+    let activeEndpoint = ENDPOINTS[0];
+
+    const tabsEl = document.getElementById("endpointTabs");
+    const paramKeyEl = document.getElementById("paramKey");
+    const paramValEl = document.getElementById("paramVal");
+    const urlPreviewEl = document.getElementById("urlPreview");
+    const statusTextEl = document.getElementById("statusText");
+    const previewEl = document.getElementById("preview");
+    const rawEl = document.getElementById("raw");
+
+    function buildApiUrl() {
+      const key = paramKeyEl.value;
+      const val = paramValEl.value.trim();
+      if (!key || !val) return activeEndpoint.path;
+      return activeEndpoint.path + "?" + encodeURIComponent(key) + "=" + encodeURIComponent(val);
+    }
+
+    function updateUrlPreview() {
+      urlPreviewEl.textContent = "GET " + buildApiUrl();
+    }
+
+    function selectEndpoint(ep) {
+      activeEndpoint = ep;
+      Array.from(tabsEl.children).forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.name === ep.name);
+      });
+
+      paramKeyEl.replaceChildren();
+      ep.params.forEach(function (p) {
+        const opt = document.createElement("option");
+        opt.value = p.key;
+        opt.textContent = p.label;
+        opt.dataset.sample = p.sample;
+        paramKeyEl.appendChild(opt);
+      });
+
+      paramValEl.value = ep.params[0].sample || "";
+      updateUrlPreview();
+    }
+
+    function findFirstArray(obj) {
+      if (Array.isArray(obj)) return obj;
+      if (!obj || typeof obj !== "object") return null;
+      const keys = Object.keys(obj);
+      for (let i = 0; i < keys.length; i++) {
+        const val = obj[keys[i]];
+        if (Array.isArray(val) && val.length > 0) return val;
+      }
+      return null;
+    }
+
+    function renderPreview(epName, json) {
+      previewEl.replaceChildren();
+      const data = json && json.data ? json.data : json;
+
+      if (epName === "read" && data && Array.isArray(data.images)) {
+        const wrap = document.createElement("div");
+        wrap.className = "reader";
+        if (data.images.length === 0) {
+          const msg = document.createElement("div");
+          msg.className = "hint";
+          msg.textContent = "Tidak ada gambar yang ditemukan.";
+          wrap.appendChild(msg);
+        } else {
+          data.images.forEach(function (src, idx) {
+            const img = document.createElement("img");
+            img.src = "/api/komikindo/image?url=" + encodeURIComponent(src);
+            img.alt = "Halaman " + (idx + 1);
+            img.loading = "lazy";
+            wrap.appendChild(img);
+          });
+        }
+        previewEl.appendChild(wrap);
+        return;
+      }
+
+      if ((epName === "detail" || epName === "chapters") && data && typeof data === "object") {
+        const box = document.createElement("div");
+        box.className = "detail-box";
+
+        const header = document.createElement("div");
+        header.className = "detail-header";
+
+        const coverSrc = data.thumbnail || data.cover || data.image;
+        if (coverSrc && typeof coverSrc === "string") {
+          const img = document.createElement("img");
+          img.className = "detail-cover";
+          img.src = "/api/komikindo/image?url=" + encodeURIComponent(coverSrc);
+          img.alt = data.title || "Cover";
+          header.appendChild(img);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "detail-meta";
+
+        const title = document.createElement("h2");
+        title.textContent = data.title || epName;
+        meta.appendChild(title);
+
+        const statsParts = [];
+        if (data.type) statsParts.push("Tipe: " + data.type);
+        if (data.status) statsParts.push("Status: " + data.status);
+        if (data.rating) statsParts.push("Rating: " + data.rating);
+        if (statsParts.length > 0) {
+          const stats = document.createElement("div");
+          stats.className = "detail-stats";
+          stats.textContent = statsParts.join(" \u00b7 ");
+          meta.appendChild(stats);
+        }
+
+        if (Array.isArray(data.genres) && data.genres.length > 0) {
+          const gWrap = document.createElement("div");
+          gWrap.style.margin = "8px 0";
+          data.genres.forEach(function (g) {
+            const b = document.createElement("span");
+            b.className = "badge";
+            b.textContent = typeof g === "string" ? g : (g.name || g.title || "");
+            gWrap.appendChild(b);
+          });
+          meta.appendChild(gWrap);
+        }
+
+        if (data.read_url) {
+          const chBtn = document.createElement("button");
+          chBtn.type = "button";
+          chBtn.className = "btn-primary";
+          chBtn.style.marginTop = "8px";
+          chBtn.style.padding = "7px 14px";
+          chBtn.style.fontSize = "13px";
+          chBtn.textContent = "Lihat Daftar Chapter";
+          chBtn.addEventListener("click", function () {
+            const chEp = ENDPOINTS.find(function (e) { return e.name === "chapters"; });
+            selectEndpoint(chEp);
+            paramKeyEl.value = "slug";
+            paramValEl.value = data.slug || "";
+            updateUrlPreview();
+            runTest();
+          });
+          meta.appendChild(chBtn);
+        }
+
+        header.appendChild(meta);
+        box.appendChild(header);
+
+        if (data.synopsis) {
+          const p = document.createElement("p");
+          p.style.margin = "8px 0 12px";
+          p.textContent = data.synopsis;
+          box.appendChild(p);
+        }
+
+        if (data.info && typeof data.info === "object") {
+          const infoKeys = Object.keys(data.info);
+          if (infoKeys.length > 0) {
+            const infoWrap = document.createElement("div");
+            infoWrap.className = "detail-info";
+
+            infoKeys.forEach(function (k) {
+              const row = document.createElement("div");
+              row.className = "detail-info-row";
+              const label = document.createElement("strong");
+              label.textContent = k + ": ";
+              row.appendChild(label);
+              row.appendChild(document.createTextNode(String(data.info[k])));
+              infoWrap.appendChild(row);
+            });
+
+            box.appendChild(infoWrap);
+          }
+        }
+
+        if (Array.isArray(data.chapters) && data.chapters.length > 0) {
+          const chCount = document.createElement("div");
+          chCount.style.marginTop = "12px";
+          chCount.style.fontWeight = "600";
+          chCount.textContent = "Daftar Chapter (" + data.chapters.length + ")";
+          box.appendChild(chCount);
+
+          const chList = document.createElement("div");
+          chList.className = "chapter-list";
+          data.chapters.slice(0, 60).forEach(function (ch) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chapter-item";
+            btn.textContent = ch.title || ch.slug || "Chapter";
+            btn.addEventListener("click", function () {
+              const readEp = ENDPOINTS.find(function (e) { return e.name === "read"; });
+              selectEndpoint(readEp);
+              if (ch.slug) {
+                paramKeyEl.value = "slug";
+                paramValEl.value = ch.slug;
+              } else if (ch.url) {
+                paramKeyEl.value = "url";
+                paramValEl.value = ch.url;
+              }
+              updateUrlPreview();
+              runTest();
+            });
+            chList.appendChild(btn);
+          });
+          box.appendChild(chList);
+        }
+
+        previewEl.appendChild(box);
+        return;
+      }
+
+      const items = findFirstArray(data);
+      if (items && items.length > 0 && typeof items[0] === "object") {
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        items.slice(0, 40).forEach(function (item) {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const imgSrc = item.thumbnail || item.cover || item.image || item.img;
+          if (imgSrc && typeof imgSrc === "string") {
+            const img = document.createElement("img");
+            img.src = "/api/komikindo/image?url=" + encodeURIComponent(imgSrc);
+            img.alt = item.title || item.name || "Cover";
+            img.loading = "lazy";
+            card.appendChild(img);
+          }
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const t = document.createElement("div");
+          t.className = "card-title";
+          t.textContent = item.title || item.name || item.slug || "Item";
+          body.appendChild(t);
+
+          const m = document.createElement("div");
+          m.className = "card-meta";
+          m.textContent = item.latest_chapter || item.chapter || item.type || item.slug || "";
+          body.appendChild(m);
+
+          card.appendChild(body);
+          grid.appendChild(card);
+        });
+
+        previewEl.appendChild(grid);
+        return;
+      }
+
+      const hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = "Data berhasil diterima. Silakan cek tab Raw JSON untuk melihat struktur lengkapnya.";
+      previewEl.appendChild(hint);
+    }
+
+    async function runTest() {
+      const apiUrl = buildApiUrl();
+      statusTextEl.textContent = "Memuat " + apiUrl + " ...";
+
+      if (activeEndpoint.name === "image") {
+        if (!paramValEl.value.trim()) {
+          statusTextEl.textContent = "Masukkan URL gambar terlebih dahulu.";
+          return;
+        }
+        previewEl.replaceChildren();
+        const img = document.createElement("img");
+        img.className = "single-img";
+        img.src = apiUrl;
+        img.alt = "Proxy Image Test";
+        img.addEventListener("load", function () {
+          statusTextEl.textContent = "Gambar berhasil dimuat lewat proxy.";
+        });
+        img.addEventListener("error", function () {
+          statusTextEl.textContent = "Gagal memuat gambar lewat proxy.";
+        });
+        previewEl.appendChild(img);
+        rawEl.textContent = "Binary image response dari: " + apiUrl;
+        return;
+      }
+
+      const start = performance.now();
+      try {
+        const res = await fetch(apiUrl);
+        const ms = Math.round(performance.now() - start);
+        const text = await res.text();
+        let json = null;
+
+        try {
+          json = JSON.parse(text);
+          rawEl.textContent = JSON.stringify(json, null, 2);
+        } catch (e) {
+          rawEl.textContent = text;
+        }
+
+        statusTextEl.textContent = "HTTP " + res.status + " \u00b7 " + ms + " ms";
+        if (json) {
+          renderPreview(activeEndpoint.name, json);
+        } else {
+          previewEl.replaceChildren();
+          const msg = document.createElement("div");
+          msg.className = "hint";
+          msg.textContent = "Respons bukan JSON. Cek tab Raw JSON.";
+          previewEl.appendChild(msg);
+        }
+      } catch (err) {
+        statusTextEl.textContent = "Gagal fetch: " + err.message;
+        previewEl.replaceChildren();
+      }
+    }
+
+    function switchTab(mode) {
+      const isRaw = mode === "raw";
+      previewEl.classList.toggle("hidden", isRaw);
+      rawEl.classList.toggle("hidden", !isRaw);
+      document.getElementById("tabPreview").classList.toggle("active", !isRaw);
+      document.getElementById("tabRaw").classList.toggle("active", isRaw);
+    }
+
+    ENDPOINTS.forEach(function (ep) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ep-btn";
+      btn.dataset.name = ep.name;
+      btn.textContent = ep.name;
+      btn.addEventListener("click", function () {
+        selectEndpoint(ep);
+      });
+      tabsEl.appendChild(btn);
+    });
+
+    paramKeyEl.addEventListener("change", function () {
+      const selected = paramKeyEl.options[paramKeyEl.selectedIndex];
+      if (selected && selected.dataset.sample !== undefined) {
+        paramValEl.value = selected.dataset.sample;
+      }
+      updateUrlPreview();
+    });
+
+    paramValEl.addEventListener("input", updateUrlPreview);
+    document.getElementById("btnSend").addEventListener("click", runTest);
+    document.getElementById("tabPreview").addEventListener("click", function () { switchTab("preview"); });
+    document.getElementById("tabRaw").addEventListener("click", function () { switchTab("raw"); });
+
+    selectEndpoint(ENDPOINTS[0]);
+  </script>
+</body>
+</html>
