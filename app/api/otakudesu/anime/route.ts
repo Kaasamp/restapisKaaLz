@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as cheerio from 'cheerio';
+import { fetchViaProxy } from '@/lib/proxyFetch';
 
 const DOMAINS = [
   process.env.OTAKUDESU_BASE_URL || 'https://otakudesu.host',
@@ -28,27 +29,39 @@ function prettyJson(body: unknown, status = 200) {
 
 async function fetchWithFallback(path: string) {
   let lastStatus = 500;
-  let lastError = 'Semua domain tidak dapat diakses.';
+  let lastError = 'Semua domain Otakudesu tidak dapat diakses.';
 
   for (const domain of DOMAINS) {
     try {
-      const res = await fetch(`${domain}${path}`, {
+      const res = await fetchViaProxy(`${domain}${path}`, {
+        timeoutMs: 12000,
         headers: {
           'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept:
             'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          Referer: `${domain}/`,
         },
-        next: { revalidate: 300 },
       });
 
       if (res.ok) {
-        return { res, domain };
+        const html = await res.text();
+        if (
+          html.includes('Performing security verification') ||
+          html.includes('cf-mitigated') ||
+          html.includes('Just a moment...')
+        ) {
+          lastStatus = 403;
+          lastError = `Domain ${domain} sedang mengaktifkan verifikasi Cloudflare.`;
+          continue;
+        }
+        return { html, domain };
       }
+
       lastStatus = res.status;
       lastError = res.statusText || `HTTP ${res.status}`;
     } catch (err) {
-      lastError = String(err);
+      lastError = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -112,8 +125,7 @@ export async function GET(req: NextRequest) {
           : '/ongoing-anime/';
 
   try {
-    const { res, domain } = await fetchWithFallback(path);
-    const html = await res.text();
+    const { html, domain } = await fetchWithFallback(path);
     const $ = cheerio.load(html);
     const source = domain.replace(/^https?:\/\//, '');
 
